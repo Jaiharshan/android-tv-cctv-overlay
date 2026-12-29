@@ -7,11 +7,14 @@
 # NOTE: the URL is stored on the TV (app-private storage). It is never written to this repo.
 set -euo pipefail
 : "${TV:?set TV=<tv-ip>:5555}"
+# adb hands its arguments to a shell on the TV, so quote them: camera addresses often
+# contain & and passwords can contain any character.
+quote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 URL="${1-}"
 NAME="${2:-Camera}"
 adb connect "$TV" >/dev/null
 adb -s "$TV" shell am broadcast \
   -n com.camfloat.hdmi/.ControlReceiver \
   -a com.camfloat.hdmi.SET_URL \
-  --es url "$URL" --es name "$NAME" >/dev/null
+  --es url "$(quote "$URL")" --es name "$(quote "$NAME")" >/dev/null
 echo "Window pointed at: $NAME"
